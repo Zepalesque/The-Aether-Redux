@@ -61,6 +61,7 @@ import net.zepalesque.redux.extstate.ReduxStateLists;
 import net.zepalesque.redux.world.feature.gen.CloudbedFeature;
 import net.zepalesque.redux.world.feature.gen.DebugNoiseFeature;
 import net.zepalesque.redux.world.feature.gen.LakesFeature;
+import net.zepalesque.redux.world.feature.gen.NewLakeFeature;
 import net.zepalesque.redux.world.feature.gen.ReduxFeatures;
 import net.zepalesque.redux.world.feature.gen.WaterPlantFeature;
 import net.zepalesque.redux.world.predicate.ColdPredicate;
@@ -128,6 +129,7 @@ public class ReduxFeatureConfig extends ReduxFeatureBuilders {
 
 	public static final ResourceKey<ConfiguredFeature<?, ?>> CLOUDBED = createKey("cloudbed");
 	public static final ResourceKey<ConfiguredFeature<?, ?>> LAKES = createKey("lakes");
+	public static final ResourceKey<ConfiguredFeature<?, ?>> NEW_LAKE = createKey("new_lake");
 	public static final ResourceKey<ConfiguredFeature<?, ?>> DEBUG_NOISE = createKey("debug_noise");
 
 	public static final ResourceKey<ConfiguredFeature<?, ?>> LARGE_ICESTONE_ORE =
@@ -297,6 +299,16 @@ public class ReduxFeatureConfig extends ReduxFeatureBuilders {
 				2.5d
 			)
 		);
+		FeatureUtils.register(
+			context,
+			NEW_LAKE,
+			ReduxFeatures.NEW_LAKE.get(),
+			new NewLakeFeature.Config(
+				prov(Blocks.LAPIS_BLOCK.defaultBlockState()),
+				ReduxDensityBuilders.get(functions, ReduxDensityFunctions.LAKES_NOISE)
+			)
+		);
+
 		FeatureUtils.register(
 			context,
 			DEBUG_NOISE,

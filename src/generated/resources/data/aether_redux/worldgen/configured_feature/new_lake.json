@@ -1,0 +1,12 @@
+{
+	"type": "aether_redux:new_lake",
+	"config": {
+		"fluid": {
+			"type": "minecraft:simple_state_provider",
+			"state": {
+				"Name": "minecraft:lapis_block"
+			}
+		},
+		"lake_noise": "aether_redux:lakes_noise"
+	}
+}

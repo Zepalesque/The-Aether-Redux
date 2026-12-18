@@ -17,6 +17,12 @@ public class ReduxFeatures {
 			() -> new LakesFeature(LakesFeature.Config.CODEC)
 		);
 
+	public static final DeferredHolder<Feature<?>, Feature<NewLakeFeature.Config>> NEW_LAKE = 
+		FEATURES.register(
+			"new_lake",
+			() -> new NewLakeFeature(NewLakeFeature.Config.CODEC)
+		);
+
 	public static final DeferredHolder<Feature<?>, Feature<CloudbedFeature.Config>> CLOUDBED = 
 		FEATURES.register(
 			"cloudbed",
