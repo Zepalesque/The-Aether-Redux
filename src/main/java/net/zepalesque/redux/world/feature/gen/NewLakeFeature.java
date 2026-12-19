@@ -1,6 +1,7 @@
 package net.zepalesque.redux.world.feature.gen;
 
 import com.aetherteam.aether.AetherTags;
+import com.aetherteam.aether.block.AetherBlocks;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.HashSet;
@@ -91,22 +92,38 @@ public class NewLakeFeature extends Feature<NewLakeFeature.Config> {
 
 	private void placeWater(FeaturePlaceContext<Config> context, LakePos lakePos) {
 		var level = context.level();
-		var floor = context.config().floor();
-		var pos = lakePos.pos;
+		var pos = lakePos.pos();
 		
 		for (int depth = lakePos.depth(); depth > 0; --depth) {
-			if (!level.getBlockState(pos).canBeReplaced()) continue;
+			var currentPos = pos.below(depth - 1);
 
-			this.setBlock(level, pos, context.config().fluid().getState(context.random(), pos));
+			if (!level.getBlockState(currentPos).canBeReplaced()) {
+				this.placeFloor(context, currentPos);
+				continue;
+			}
 
-			// Ensure that exposed water flows
-			if (depth == 0) level.scheduleTick(pos, Fluids.WATER, 0);
+			this.setBlock(
+				level,
+				currentPos,
+				context.config().fluid().getState(context.random(), currentPos)
+			);
 
 			// Ensure there is lake floor below the water
-			var below = pos.below();
-			if (level.getBlockState(below).is(AetherTags.Blocks.AETHER_DIRT)) {
-				this.setBlock(level, below, floor.getState(level, context.random(), below));
-			}
+			if (depth == lakePos.depth()) this.setBlock(level, currentPos.below(), AetherBlocks.AETHER_DIRT.get().defaultBlockState());
+			this.placeFloor(context, currentPos.below());
+		}
+
+		// Ensure that exposed water flows
+		level.scheduleTick(pos, Fluids.WATER, 0);
+	}
+
+	private void placeFloor(FeaturePlaceContext<Config> context, BlockPos pos) {
+		var level = context.level();
+		var floor = context.config().floor();
+		var rand = context.random();
+
+		if (level.getBlockState(pos).is(AetherTags.Blocks.AETHER_DIRT)) {
+			this.setBlock(level, pos, floor.getState(level, rand, pos));
 		}
 	}
 
