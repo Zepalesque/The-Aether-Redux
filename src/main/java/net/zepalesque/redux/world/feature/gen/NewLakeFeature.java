@@ -35,13 +35,22 @@ public class NewLakeFeature extends Feature<NewLakeFeature.Config> {
 		var originDepth = (int)(calc(noise, origin) * DEPTH);
 		if (originDepth < 2) return false;
 
-		var lakeBlocks = getLakeBlocks(new LakePos(origin, originDepth), noise);
+		var lakePos = new LakePos(origin, originDepth);
+		var lakeBlocks = getLakeBlocks(lakePos, noise, 48);
+		var shoreBlocks = getLakeBlocks(lakePos, noise, 64);
+		shoreBlocks.removeAll(lakeBlocks);
+
 		lakeBlocks.forEach(b -> this.placeWater(ctx, b));
+		shoreBlocks.forEach(b -> this.placeShore(ctx, b));
 
 		return true;
 	}
 
-	private final HashSet<LakePos> getLakeBlocks(LakePos origin, DensityFunction noise) {
+	private final HashSet<LakePos> getLakeBlocks(
+		LakePos origin,
+		DensityFunction noise,
+		int decayDist
+	) {
 		var lakeBlocks = new HashSet<LakePos>(64);
 		var oldEdgeBlocks = new HashSet<LakePos>(64);
 		var newEdgeBlocks = new HashSet<LakePos>(64);
@@ -56,7 +65,7 @@ public class NewLakeFeature extends Feature<NewLakeFeature.Config> {
 			for (var block : oldEdgeBlocks) {
 				for (var dir : Direction.Plane.HORIZONTAL) {
 					var newPos = block.pos.relative(dir);
-					var dist = (double)newPos.distManhattan(origin.pos) / 48;
+					var dist = (double)newPos.distManhattan(origin.pos) / decayDist;
 
 					var newDepth = (int)Math.round((calc(noise, newPos) - dist) * DEPTH);
 
@@ -101,6 +110,15 @@ public class NewLakeFeature extends Feature<NewLakeFeature.Config> {
 		}
 	}
 
+	private void placeShore(FeaturePlaceContext<Config> context, LakePos lakePos) {
+		var level = context.level();
+		var shore = context.config().shore();
+		var pos = lakePos.pos();
+
+		if (!level.getBlockState(pos).canBeReplaced()) return;
+		this.setBlock(level, pos, shore.getState(level, context.random(), pos));
+	}
+
 	private final double calc(DensityFunction noise, BlockPos pos) {
 		return noise.compute(new DensityFunction.SinglePointContext(pos.getX(), pos.getY(), pos.getZ()));
 	}
@@ -108,12 +126,14 @@ public class NewLakeFeature extends Feature<NewLakeFeature.Config> {
 	public static record Config(
 		BlockStateProvider fluid,
 		RuleBasedBlockStateProvider floor,
+		RuleBasedBlockStateProvider shore,
 		DensityFunction lakeNoise
 	) implements FeatureConfiguration {
 		public static final Codec<Config> CODEC = RecordCodecBuilder.create(
 			builder -> builder.group(
 				BlockStateProvider.CODEC.fieldOf("fluid").forGetter(Config::fluid),
 				RuleBasedBlockStateProvider.CODEC.fieldOf("floor").forGetter(Config::floor),
+				RuleBasedBlockStateProvider.CODEC.fieldOf("shore").forGetter(Config::shore),
 				DensityFunction.HOLDER_HELPER_CODEC.fieldOf("lake_noise").forGetter(Config::lakeNoise)
 			).apply(builder, Config::new)
 		);
@@ -127,6 +147,11 @@ public class NewLakeFeature extends Feature<NewLakeFeature.Config> {
 		@Override
 		public final int hashCode() {
 			return this.pos.hashCode();
+		}
+
+		@Override
+		public final boolean equals(Object other) {
+			return other instanceof LakePos lakePos ? lakePos.pos.equals(this.pos) : false;
 		}
 	}
 }
