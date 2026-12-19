@@ -304,7 +304,8 @@ public class ReduxFeatureConfig extends ReduxFeatureBuilders {
 			NEW_LAKE,
 			ReduxFeatures.NEW_LAKE.get(),
 			new NewLakeFeature.Config(
-				prov(Blocks.LAPIS_BLOCK.defaultBlockState()),
+				prov(Blocks.WATER.defaultBlockState()),
+				lakeFloor,
 				ReduxDensityBuilders.get(functions, ReduxDensityFunctions.LAKES_NOISE)
 			)
 		);

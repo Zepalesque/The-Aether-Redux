@@ -162,13 +162,13 @@ public class LakesFeature extends Feature<LakesFeature.Config> {
 		var x = origin.getX();
 		var y = origin.getY();
 		var z = origin.getZ();
-		
+
 		var noise = ctx.config().thicknessNoise();
 		noise.mapAll(visitor);
 		var lakeCalc = noise.compute(new DensityFunction.SinglePointContext(x, y, z));
-		
+
 		var inverp = Mth.inverseLerp(lakeCalc, -1, 1);
-		
+
 		var lvl = ctx.level();
 		var rand = ctx.random();
 		var predicate = ctx.config().predicate();
@@ -273,7 +273,8 @@ public class LakesFeature extends Feature<LakesFeature.Config> {
 			builder -> builder.group(
 				BlockStateProvider.CODEC.fieldOf("fluid").forGetter(Config::fluid),
 				RuleBasedBlockStateProvider.CODEC.fieldOf("shore").forGetter(Config::shore),
-				RuleBasedBlockStateProvider.CODEC.fieldOf("floor").forGetter(Config::floor), BlockPredicate.CODEC.fieldOf("predicate").forGetter(Config::predicate),
+				RuleBasedBlockStateProvider.CODEC.fieldOf("floor").forGetter(Config::floor),
+				BlockPredicate.CODEC.fieldOf("predicate").forGetter(Config::predicate),
 				Codec.INT.fieldOf("y_level").forGetter(Config::yLevel),
 				DensityFunction.HOLDER_HELPER_CODEC.fieldOf("lake_noise").forGetter(Config::lakeNoise),
 				Codec.DOUBLE.fieldOf("lake_depth").forGetter(Config::lakeDepth),

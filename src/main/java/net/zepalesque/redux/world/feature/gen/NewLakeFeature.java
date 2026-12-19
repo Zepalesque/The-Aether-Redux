@@ -1,5 +1,6 @@
 package net.zepalesque.redux.world.feature.gen;
 
+import com.aetherteam.aether.AetherTags;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.HashSet;
@@ -10,6 +11,8 @@ import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration;
 import net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProvider;
+import net.minecraft.world.level.levelgen.feature.stateproviders.RuleBasedBlockStateProvider;
+import net.minecraft.world.level.material.Fluids;
 import net.zepalesque.zenith.api.world.density.PerlinNoiseFunction;
 
 public class NewLakeFeature extends Feature<NewLakeFeature.Config> {
@@ -33,16 +36,7 @@ public class NewLakeFeature extends Feature<NewLakeFeature.Config> {
 		if (originDepth < 2) return false;
 
 		var lakeBlocks = getLakeBlocks(new LakePos(origin, originDepth), noise);
-		var fluid = cfg.fluid();
-		var rand = ctx.random();
-
-		for (var block : lakeBlocks) {
-			for (int depth = block.depth(); depth > 0; --depth) {
-				var pos = block.pos().relative(Direction.DOWN, depth);
-				var state = fluid.getState(rand, pos);
-				this.setBlock(lvl, pos, state);
-			}
-		}
+		lakeBlocks.forEach(b -> this.placeWater(ctx, b));
 
 		return true;
 	}
@@ -86,17 +80,40 @@ public class NewLakeFeature extends Feature<NewLakeFeature.Config> {
 		return lakeBlocks;
 	}
 
+	private void placeWater(FeaturePlaceContext<Config> context, LakePos lakePos) {
+		var level = context.level();
+		var floor = context.config().floor();
+		var pos = lakePos.pos;
+		
+		for (int depth = lakePos.depth(); depth > 0; --depth) {
+			if (!level.getBlockState(pos).canBeReplaced()) continue;
+
+			this.setBlock(level, pos, context.config().fluid().getState(context.random(), pos));
+
+			// Ensure that exposed water flows
+			if (depth == 0) level.scheduleTick(pos, Fluids.WATER, 0);
+
+			// Ensure there is lake floor below the water
+			var below = pos.below();
+			if (level.getBlockState(below).is(AetherTags.Blocks.AETHER_DIRT)) {
+				this.setBlock(level, below, floor.getState(level, context.random(), below));
+			}
+		}
+	}
+
 	private final double calc(DensityFunction noise, BlockPos pos) {
 		return noise.compute(new DensityFunction.SinglePointContext(pos.getX(), pos.getY(), pos.getZ()));
 	}
 
 	public static record Config(
 		BlockStateProvider fluid,
+		RuleBasedBlockStateProvider floor,
 		DensityFunction lakeNoise
 	) implements FeatureConfiguration {
 		public static final Codec<Config> CODEC = RecordCodecBuilder.create(
 			builder -> builder.group(
 				BlockStateProvider.CODEC.fieldOf("fluid").forGetter(Config::fluid),
+				RuleBasedBlockStateProvider.CODEC.fieldOf("floor").forGetter(Config::floor),
 				DensityFunction.HOLDER_HELPER_CODEC.fieldOf("lake_noise").forGetter(Config::lakeNoise)
 			).apply(builder, Config::new)
 		);
